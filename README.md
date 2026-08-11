@@ -1,5 +1,7 @@
 # Microservices Dependency Analyzer
 
+**Live Demo:** [https://microservices-dependency-analyzer.vercel.app/](https://microservices-dependency-analyzer.vercel.app/)
+
 A graph database-backed web application built for the Wexa AI Take-Home Assignment. This application uses CognoDB (a Neo4j-compatible graph database) to model and analyze a complex microservices architecture.
 
 ## Why a Graph Database?
