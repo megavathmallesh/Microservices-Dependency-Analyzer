@@ -1,27 +1,18 @@
 {
-  "name": "graph-app",
-  "version": "0.1.0",
-  "private": true,
+  "name": "graph-db-benchmark",
+  "version": "1.0.0",
+  "description": "Benchmark suite for CognoDB and other graph databases",
+  "main": "index.js",
+  "type": "module",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint",
-    "seed": "node scripts/seed.mjs"
+    "download": "node benchmark/dataset-downloader.js",
+    "load": "node benchmark/loader.js",
+    "run": "node benchmark/runner.js",
+    "benchmark": "npm run download && npm run load && npm run run"
   },
   "dependencies": {
+    "csv-parser": "^3.0.0",
     "dotenv": "^16.4.5",
-    "neo4j-driver": "^5.23.0",
-    "next": "16.3.0",
-    "react": "19.2.8",
-    "react-dom": "19.2.8"
-  },
-  "devDependencies": {
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-config-next": "16.3.0",
-    "typescript": "^5"
+    "neo4j-driver": "^5.23.0"
   }
 }

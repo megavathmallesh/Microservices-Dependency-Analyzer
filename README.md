@@ -1,109 +1,82 @@
-# Microservices Dependency Analyzer
+# Graph Database Cloud Benchmark Suite
 
-**Live Demo:** [https://microservices-dependency-analyzer.vercel.app/](https://microservices-dependency-analyzer.vercel.app/)
+This repository contains an automated benchmark suite to compare managed graph database cloud platforms, including CognoDB Cloud. It measures ingestion throughput, multi-hop traversal latencies, lookup latencies, aggregations, and mixed-workload concurrency.
 
-A graph database-backed web application built for the Wexa AI Take-Home Assignment. This application uses CognoDB (a Neo4j-compatible graph database) to model and analyze a complex microservices architecture.
+This suite is designed to fulfill the requirements of the Wexa AI Take-Home Assignment.
 
-## Why a Graph Database?
+## 📊 Methodology & Fairness
 
-In modern service-oriented architectures, services frequently depend on other services, which depend on other services. When a developer makes a breaking change to a core service (or it goes offline), it's critical to know the **blast radius** (who is impacted).
+**Dataset:**
+- We use a subset of the public [SNAP email-Enron network](https://snap.stanford.edu/data/email-Enron.html) dataset. 
+- **Size:** ~36,692 nodes, ~183,831 relationships (deduplicated).
+- This size was carefully chosen to securely fit within the burstable 0.5 vCPU / 256 MB RAM / 1 GB disk limits of the CognoDB free tier and equivalent free tiers of other providers.
 
-**Relational Schema vs Graph Schema:**
-In a relational schema, finding all transitive downstream dependencies requires recursive CTEs that are notoriously slow, difficult to write, and hard to maintain. A graph database natively stores these relationships. A "multi-hop traversal" to find all services up to 5 levels deep that depend on Service X is a simple, highly optimized Cypher query:
-`MATCH (impacted:Service)-[:DEPENDS_ON*1..5]->(root:Service {id: $id})`
+**Resource Parity:**
+All databases must be benchmarked on their equivalent free/entry tiers. Since CognoDB provides 0.5 vCPU and 256MB RAM, we restrict comparisons strictly to tiers with matching or very close hardware specifications to ensure no database gets a hardware advantage.
 
-This makes a graph database the perfect tool for network analysis, dependency mapping, and impact assessment.
+**Measurement Rigor:**
+- **Warm-up:** Every read workload is preceded by 10 warm-up iterations.
+- **Iterations:** Metrics (p50, p95) are calculated over 100 iterations per query from randomly selected start nodes.
+- **Client Locality:** The benchmark client runs locally. It is recommended to deploy instances in the same region as your client (e.g., `us-east-1`) to minimize network variance.
 
-## Data Model
-
-The application models Teams, Services, and Databases.
-
-```mermaid
-graph TD
-    Team([Team]) -->|MAINTAINS| Service([Service])
-    Service -->|DEPENDS_ON| Service
-    Service -->|READS_FROM| Database([Database])
-    Service -->|WRITES_TO| Database
-```
-
-**Nodes:**
-- `Team` (properties: `id`, `name`)
-- `Service` (properties: `id`, `name`, `status`)
-- `Database` (properties: `id`, `name`, `type`)
-
-**Relationships:**
-- `(Team)-[:MAINTAINS]->(Service)`
-- `(Service)-[:DEPENDS_ON {type: 'sync'|'async'}]->(Service)`
-- `(Service)-[:READS_FROM]->(Database)`
-- `(Service)-[:WRITES_TO]->(Database)`
-
-## Setup and Run Instructions
+## 🚀 Setup & Reproducibility
 
 ### Prerequisites
-- Node.js 18+ installed.
-- A free CognoDB Cloud instance (https://console.cognodb.com/).
+- Node.js 18+
+- Accounts for the databases you wish to test (e.g., CognoDB Cloud, Neo4j AuraDB Free, Memgraph Cloud).
 
-### 1. Database Setup
-1. Create a free instance on CognoDB Cloud.
-2. Copy your connection URI (`bolt+s://...`) and password.
-
-### 2. Application Setup
-Clone the repository and install dependencies:
+### 1. Install Dependencies
 ```bash
 npm install
 ```
 
-### 3. Environment Variables
-Create a `.env.local` file in the root directory (you can copy `.env.example`):
+### 2. Configure Credentials
+Create a `.env.local` file in the root of the project:
 ```env
+# Point this to the database you are currently benchmarking
 NEO4J_URI=bolt+s://<instance-id>.databases.cognodb.cloud
 NEO4J_USERNAME=cognodb
-NEO4J_PASSWORD=<your_password>
+NEO4J_PASSWORD=your_password
 ```
 
-### 4. Seed the Database
-Run the seed script to populate your CognoDB instance with realistic microservices data:
+### 3. Run the Benchmark
+
+The benchmark is fully automated. Run the following command to download the dataset, ingest it into your configured database, and execute the workloads:
 ```bash
-npm run seed
+npm run benchmark
 ```
 
-### 5. Run the Application
-Start the Next.js development server:
-```bash
-npm run dev
-```
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+*Note: You can run individual phases using `npm run download`, `npm run load`, or `npm run run`.*
 
-## Main Queries Explained
+---
 
-The application relies on parameterized Cypher queries via the official `neo4j-driver`.
+## 📈 Results Matrix
 
-**1. Fetching all services (with their team):**
-```cypher
-MATCH (t:Team)-[:MAINTAINS]->(s:Service)
-RETURN s.id AS id, s.name AS name, s.status AS status, t.name AS team
-ORDER BY s.name
-```
+*Note: Run `npm run benchmark` against each platform and record the results here. Hardware specs must match as closely as possible.*
 
-**2. Impact Analysis (Multi-hop traversal):**
-This query takes a `$serviceId` parameter and finds both the upstream dependencies (what this service needs) and the downstream impact (who needs this service), traversing up to 5 hops deep.
-```cypher
-MATCH (root:Service {id: $serviceId})
+| Metric | CognoDB Cloud | DB 2 (e.g. AuraDB) | DB 3 (e.g. Memgraph) | DB 4 | DB 5 |
+|--------|---------------|--------------------|----------------------|------|------|
+| **Specs** | 0.5 vCPU, 256MB RAM | [Specify] | [Specify] | [Specify] | [Specify] |
+| **Data loading** (Nodes/s) | | | | | |
+| **Data loading** (Rels/s) | | | | | |
+| **Data loading** (Wall-clock) | | | | | |
+| **Traversals** (1-hop p50/p95) | | | | | |
+| **Traversals** (2-hop p50/p95) | | | | | |
+| **Traversals** (3-hop p50/p95) | | | | | |
+| **Lookups** (Point p50/p95) | | | | | |
+| **Lookups** (Filtered p50/p95)| | | | | |
+| **Aggregations** (p50/p95) | | | | | |
+| **Mixed Workload** (q/sec) | | | | | |
+| **Footprint** (observable data)| | | | | |
 
-// Downstream Impact
-OPTIONAL MATCH (impacted:Service)-[:DEPENDS_ON*1..5]->(root)
-OPTIONAL MATCH (tImpacted:Team)-[:MAINTAINS]->(impacted)
+---
 
-// Upstream Dependencies
-OPTIONAL MATCH (root)-[:DEPENDS_ON*1..5]->(dep:Service)
-OPTIONAL MATCH (tDep:Team)-[:MAINTAINS]->(dep)
+## 🔬 Analysis & Caveats
 
-// Databases
-OPTIONAL MATCH (root)-[dbRel:READS_FROM|WRITES_TO]->(db:Database)
+### Analysis
+*[Candidate to fill in after running the benchmarks: Write a short section explaining what the numbers show and why the platforms differ. Example: "Platform A excels at multi-hop traversals due to native graph storage, while Platform B shows higher ingestion throughput..."]*
 
-RETURN 
-  root.name AS rootName,
-  collect(DISTINCT { id: impacted.id, name: impacted.name, team: tImpacted.name }) AS impactedServices,
-  collect(DISTINCT { id: dep.id, name: dep.name, team: tDep.name }) AS dependencies,
-  collect(DISTINCT { id: db.id, name: db.name, type: db.type, relation: type(dbRel) }) AS databases
-```
+### Known Caveats
+- **Network Variance:** Since this script connects to cloud instances over the public internet, latency measurements include network RTT. To mitigate this, ensure the client machine is geographically close to the deployed cloud regions.
+- **Free-Tier Throttling:** Some platforms dynamically throttle CPU on free tiers after sustained bursts (e.g., during the loading phase). This can cause the 3-hop or mixed workloads to perform artificially poorly if run immediately after loading.
+- **Index differences:** While a constraint implicitly creates an index on CognoDB/Neo4j, different platforms might use different B-Tree implementations affecting point lookup speed.
